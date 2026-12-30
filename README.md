@@ -31,6 +31,12 @@ git clone https://github.com/ggml-org/llama.cpp ../llama.cpp && cmake -S ../llam
 데이터는 한 줄에 `{"messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}` 형식입니다. RAG 답변용이라면 검색된 문서를 system 이나 user 메시지에 넣습니다(`data/sample/sft.jsonl` 참고).
 
 ```bash
+python -m ft.load_data sft
+```
+
+KLUE-MRC 1만 개(문서 3개를 주고 질문에 답하기, 20%는 "문서에 없음"이 정답)와 KULLM-v2 일반 지시문 5천 개를 받아 `data/sft/` 에 train/eval 로 저장합니다. 다른 데이터셋이나 직접 만든 파일은 이렇게 변환합니다.
+
+```bash
 python -m ft.prepare_data sft --dataset beomi/KoAlpaca-v1.1a --limit 10000
 ```
 
@@ -65,8 +71,12 @@ python -m ft.compare_gguf --llama-cpp ../llama.cpp --data data/sft/eval.jsonl --
 데이터는 한 줄에 `{"query": "...", "positive": "...", "negatives": ["..."]}` 형식입니다. `negatives` 는 없어도 됩니다.
 
 ```bash
-python -m ft.prepare_data embedding --dataset nlpai-lab/ko-triplet-v1.0 --limit 50000
+python -m ft.load_data embedding
 ```
+
+KLUE-MRC(질문 → 답이 든 문서 조각, 같은 문서의 나머지 조각은 hard negative)와 MIRACL 한국어 질의를 받습니다. 평가는 KLUE validation 질문 1,000개입니다.
+
+출처별 개수는 `--sources klue_mrc=3000` 처럼 바꿀 수 있고, 라이선스는 `ft/load_data.py` 위쪽 표에 있습니다. KLUE-MRC 는 CC-BY-SA-4.0 이라 데이터를 재배포할 때 출처 표시와 동일 라이선스가 필요합니다. KULLM-v2 는 ChatGPT 계열 출력의 번역이 섞여 있으니 상업적으로 쓰려면 원 출처의 약관도 확인하세요.
 
 ```bash
 python -m ft.train_embedding --config configs/embedding_qwen3_0.6b.yaml
