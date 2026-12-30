@@ -1,0 +1,28 @@
+# SFT 공통 설정. 모델별 파일은 base: sft_base.yaml 로 이걸 불러와 다른 값만 적는다.
+model: null                      # 모델별 파일이나 --set model=... 로 지정
+train_file: data/sft/train.jsonl
+eval_file: data/sft/eval.jsonl   # null 이면 train 에서 eval_size 개를 떼어낸다
+eval_size: 200
+output_dir: outputs/sft
+
+load_in_4bit: true               # QLoRA. 16GB 카드에서는 필수
+gradient_checkpointing: true
+max_len: 1024                    # VRAM 이 부족하면 먼저 줄일 값
+chat_template_kwargs: {enable_thinking: false}   # 템플릿이 모르는 인자는 무시된다
+batch_size: 1
+grad_accum: 16                   # 실효 배치 = batch_size * grad_accum
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear     # 출력층을 뺀 모든 Linear. 레이어 이름을 몰라도 된다
+
+epochs: 1
+lr: 1.0e-4
+weight_decay: 0.01
+warmup_ratio: 0.03
+max_grad_norm: 1.0
+log_every: 10
+eval_every: 200
+seed: 42

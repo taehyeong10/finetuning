@@ -1,0 +1,10 @@
+# 큰 임베딩 모델을 QLoRA 로. 임베딩에서도 양자화 차이를 보고 싶을 때
+base: embedding_base.yaml
+model: Qwen/Qwen3-Embedding-8B
+output_dir: outputs/embedding-qwen3-8b
+pooling: last
+query_prefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"
+load_in_4bit: true
+mini_batch_size: 4
+lr: 1.0e-4
+lora: {r: 16, alpha: 32, dropout: 0.0, target_modules: all-linear}   # GradCache 때문에 dropout 은 0

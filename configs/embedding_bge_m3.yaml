@@ -1,0 +1,5 @@
+# 비교용. 한국어 RAG 에서 많이 쓰는 모델
+base: embedding_base.yaml
+model: BAAI/bge-m3
+output_dir: outputs/embedding-bge-m3
+pooling: cls

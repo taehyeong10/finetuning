@@ -1,0 +1,6 @@
+# 기본 추천. 전체 파라미터 학습
+base: embedding_base.yaml
+model: Qwen/Qwen3-Embedding-0.6B
+output_dir: outputs/embedding-qwen3-0.6b
+pooling: last
+query_prefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"

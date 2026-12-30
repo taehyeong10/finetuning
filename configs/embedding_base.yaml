@@ -1,0 +1,31 @@
+# 임베딩 공통 설정. 모델별 파일은 base: embedding_base.yaml 로 이걸 불러와 다른 값만 적는다.
+model: null
+train_file: data/embedding/train.jsonl
+eval_file: data/embedding/eval.jsonl   # null 이면 train 에서 질의 eval_size 개를 떼어낸다
+eval_size: 500
+output_dir: outputs/embedding
+
+pooling: mean           # cls | last | mean. 모델 카드에 적힌 방식을 써야 한다
+query_prefix: ""
+doc_prefix: ""
+max_query_len: 128
+max_doc_len: 512
+
+load_in_4bit: false
+gradient_checkpointing: true
+lora: null            # null 이면 전체 파라미터 학습
+
+batch_size: 64          # 클수록 in-batch 오답이 많아져 좋다. VRAM 에는 거의 영향 없음
+mini_batch_size: 16      # 실제로 GPU 에 한 번에 올리는 수. VRAM 이 부족하면 이걸 줄인다
+num_negatives: 1        # 질의마다 쓸 hard negative 수
+temperature: 0.02
+
+epochs: 1
+lr: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.1
+max_grad_norm: 1.0
+log_every: 10
+eval_every: 200
+eval_batch_size: 32
+seed: 42

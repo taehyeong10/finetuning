@@ -1,0 +1,5 @@
+# 여유 있는 대안. 긴 문맥으로 학습할 때
+base: sft_base.yaml
+model: Qwen/Qwen3-8B
+output_dir: outputs/sft-qwen3-8b
+max_len: 2048

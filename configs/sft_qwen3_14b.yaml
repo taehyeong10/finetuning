@@ -1,0 +1,5 @@
+# 16GB 에서 빠듯하다. OOM 이면 max_len 을 512 로 줄이거나 qwen3_8b 를 쓴다
+base: sft_base.yaml
+model: Qwen/Qwen3-14B
+output_dir: outputs/sft-qwen3-14b
+max_len: 768
