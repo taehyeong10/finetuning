@@ -1,6 +1,6 @@
 """LoRA/QLoRA 지시튜닝(SFT). 순수 PyTorch 학습 루프.
 
-    python -m ft.train_sft --config configs/sft_gemma4_12b.yaml
+    python -m sft.train --config sft/configs/gemma4_12b.yaml
 """
 import inspect
 import math
@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-from ft.common import (
+from .common import (
     DEVICE, add_lora, autocast, build_optimizer, enable_gradient_checkpointing, load_config,
     load_model, load_tokenizer, read_jsonl, save, seed_everything, split_train_eval, vram_peak_gb,
 )
@@ -112,8 +112,8 @@ def main():
     loader = DataLoader(train, cfg["batch_size"], shuffle=True, collate_fn=fn)
     eval_loader = DataLoader(evals, cfg["batch_size"], collate_fn=fn)
 
-    model = load_model(cfg["model"], "causal", four_bit=cfg["load_in_4bit"])
-    model = add_lora(model, cfg["lora"], "causal")
+    model = load_model(cfg["model"], four_bit=cfg["load_in_4bit"])
+    model = add_lora(model, cfg["lora"])
     if cfg["gradient_checkpointing"]:
         enable_gradient_checkpointing(model)
     accum = cfg["grad_accum"]

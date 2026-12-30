@@ -1,7 +1,7 @@
 # 큰 임베딩 모델을 QLoRA 로. 임베딩에서도 양자화 차이를 보고 싶을 때
-base: embedding_base.yaml
+base: base.yaml
 model: Qwen/Qwen3-Embedding-8B
-output_dir: outputs/embedding-qwen3-8b
+output_dir: outputs/rag-qwen3-8b
 pooling: last
 query_prefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"
 load_in_4bit: true

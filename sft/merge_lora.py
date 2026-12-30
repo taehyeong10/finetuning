@@ -1,6 +1,6 @@
 """LoRA 어댑터를 16비트 원본 가중치에 합친다. (CPU RAM 사용, 12B 약 24GB / 14B 약 30GB)
 
-    python -m ft.merge_lora --adapter outputs/sft-gemma4-12b/best --out outputs/sft-gemma4-12b/merged
+    python -m sft.merge_lora --adapter outputs/sft-gemma4-12b/best --out outputs/sft-gemma4-12b/merged
 """
 import argparse
 import json
@@ -10,7 +10,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM
 
-from ft.common import load_tokenizer
+from .common import load_tokenizer
 
 
 def main():

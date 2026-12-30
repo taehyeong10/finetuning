@@ -1,17 +1,14 @@
-"""허깅페이스의 실제 한국어 데이터셋을 받아 학습용 jsonl 을 만든다.
+"""허깅페이스의 실제 한국어 데이터셋을 받아 SFT 용 jsonl 을 만든다.
 
-    python -m ft.load_data embedding
-    python -m ft.load_data sft
-    python -m ft.load_data sft --sources klue_mrc=3000 kullm_v2=1000   # 출처=최대 개수
+    python -m sft.load_data
+    python -m sft.load_data --sources klue_mrc=3000 kullm_v2=1000   # 출처=최대 개수
 
-| 출처        | 용도           | 라이선스     | 내용                                          |
-|-------------|----------------|--------------|-----------------------------------------------|
-| klue_mrc    | embedding, sft | CC-BY-SA-4.0 | 뉴스·위키 문서와 사람이 만든 질문 (klue/klue) |
-| miracl_ko   | embedding      | Apache-2.0   | 위키 검색 질의 (한국어 번역본)                |
-| ko_triplet  | embedding      | 표기 없음    | 한국어 triplet 74만 개, 직접 지정할 때만 사용 |
-| kullm_v2    | sft            | Apache-2.0   | 일반 지시문 (GPT4ALL·Dolly·Vicuna 번역)       |
+| 출처     | 라이선스     | 내용                                                          |
+|----------|--------------|---------------------------------------------------------------|
+| klue_mrc | CC-BY-SA-4.0 | 뉴스·위키 문서와 사람이 만든 질문 (klue/klue) → 문서 기반 답변 |
+| kullm_v2 | Apache-2.0   | 일반 지시문 (GPT4ALL·Dolly·Vicuna 번역)                       |
 
-평가셋은 KLUE 공식 validation 에서 만든다. SFT 는 여기에 kullm 일부를 떼어 섞는다.
+평가셋은 KLUE 공식 validation 과 kullm 에서 떼어낸 일부를 섞어 만든다.
 """
 import argparse
 import random
@@ -20,7 +17,7 @@ from collections import Counter
 
 from datasets import load_dataset
 
-from ft.common import write_jsonl
+from .common import write_jsonl
 
 CHUNK_CHARS = 400  # 문서 3개를 넣어도 대부분 1024 토큰 안에 들어오는 길이
 NO_ANSWER = "제공된 문서에서 답을 찾을 수 없습니다."
@@ -28,10 +25,7 @@ RAG_SYSTEM = (
     "주어진 문서만 근거로 질문에 짧고 정확하게 답하세요. "
     f"문서에 답이 없으면 \"{NO_ANSWER}\"라고 답하세요."
 )
-DEFAULTS = {
-    "embedding": {"klue_mrc": 20000, "miracl_ko": 3000},
-    "sft": {"klue_mrc": 10000, "kullm_v2": 5000},
-}
+DEFAULTS = {"klue_mrc": 10000, "kullm_v2": 5000}
 
 
 def split_chunks(text, size=CHUNK_CHARS):
@@ -75,25 +69,6 @@ def klue_items(split):
 
 def with_title(title, chunk):
     return f"{title}\n{chunk}"
-
-
-def klue_embedding(split, limit, rng):
-    # 같은 문서의 다른 조각은 주제가 같지만 답이 없어서 좋은 hard negative 다.
-    rows = [
-        {"query": it["question"], "positive": with_title(it["title"], it["gold"]),
-         "negatives": [with_title(it["title"], c) for c in it["others"]]}
-        for it in klue_items(split) if it["answer"]
-    ]
-    rng.shuffle(rows)
-    return rows[:limit]
-
-
-def triplets(dataset, config, cols, limit, rng):
-    ds = load_dataset(dataset, config, split="train")
-    ds = ds.shuffle(seed=rng.randrange(2**31)).select(range(min(limit, len(ds))))
-    q, p, n = cols
-    return [{"query": r[q], "positive": r[p], "negatives": [r[n]] if r[n] else []}
-            for r in ds if r[q] and r[p] and r[p] != r[n]]
 
 
 def klue_sft(split, limit, rng, no_answer_ratio=0.2, num_docs=3):
@@ -141,25 +116,7 @@ def kullm(limit, rng):
     return rows
 
 
-def build_embedding(sources, eval_size, rng):
-    train, evals = [], klue_embedding("validation", eval_size, rng)
-    for name, limit in sources.items():
-        if name == "klue_mrc":
-            rows = klue_embedding("train", limit, rng)
-        elif name == "miracl_ko":
-            rows = triplets("nlpai-lab/miracl-multilingual-triplets", "ko", ("query", "positive", "negative"), limit, rng)
-        elif name == "ko_triplet":
-            rows = triplets("nlpai-lab/ko-triplet-v1.0", None, ("query", "document", "hard_negative"), limit, rng)
-        else:
-            raise ValueError(f"embedding 에 쓸 수 없는 출처: {name}")
-        print(f"  {name}: {len(rows)}개")
-        train += rows
-    # 평가 문서나 질문이 학습에 섞이면 점수가 부풀려진다.
-    seen = {r["query"] for r in evals} | {r["positive"] for r in evals}
-    return [r for r in train if r["query"] not in seen and r["positive"] not in seen], evals
-
-
-def build_sft(sources, eval_size, rng):
+def build(sources, eval_size, rng):
     train, evals = [], []
     share = eval_size // len(sources)
     for name, limit in sources.items():
@@ -169,7 +126,7 @@ def build_sft(sources, eval_size, rng):
             rows = kullm(limit + share, rng)
             rows, held = rows[share:], rows[:share]
         else:
-            raise ValueError(f"sft 에 쓸 수 없는 출처: {name}")
+            raise ValueError(f"쓸 수 없는 출처: {name}")
         print(f"  {name}: {len(rows)}개")
         train += rows
         evals += held
@@ -179,26 +136,20 @@ def build_sft(sources, eval_size, rng):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("task", choices=list(DEFAULTS))
     p.add_argument("--sources", nargs="+", metavar="출처=개수")
-    p.add_argument("--eval-size", type=int, help="기본: embedding 1000, sft 200")
+    p.add_argument("--eval-size", type=int, default=200)
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--out", help="기본: data/<task>")
+    p.add_argument("--out", default="data/sft")
     args = p.parse_args()
-    sources = DEFAULTS[args.task]
-    if args.sources:
-        sources = {k: int(v) for k, v in (s.split("=") for s in args.sources)}
+    sources = {k: int(v) for k, v in (s.split("=") for s in args.sources)} if args.sources else DEFAULTS
     rng = random.Random(args.seed)
-    build = build_embedding if args.task == "embedding" else build_sft
-    train, evals = build(sources, args.eval_size or {"embedding": 1000, "sft": 200}[args.task], rng)
+    train, evals = build(sources, args.eval_size, rng)
     rng.shuffle(train)
-    out = args.out or f"data/{args.task}"
-    write_jsonl(f"{out}/train.jsonl", train)
-    write_jsonl(f"{out}/eval.jsonl", evals)
-    print(f"{out}: train {len(train)}개, eval {len(evals)}개")
-    if args.task == "sft":
-        count = Counter(r["messages"][-1]["content"] == NO_ANSWER for r in train)
-        print(f"  '문서에 없음' 답변: {count[True]}개")
+    write_jsonl(f"{args.out}/train.jsonl", train)
+    write_jsonl(f"{args.out}/eval.jsonl", evals)
+    print(f"{args.out}: train {len(train)}개, eval {len(evals)}개")
+    count = Counter(r["messages"][-1]["content"] == NO_ANSWER for r in train)
+    print(f"  '문서에 없음' 답변: {count[True]}개")
 
 
 if __name__ == "__main__":

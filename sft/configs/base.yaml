@@ -1,4 +1,4 @@
-# SFT 공통 설정. 모델별 파일은 base: sft_base.yaml 로 이걸 불러와 다른 값만 적는다.
+# SFT 공통 설정. 모델별 파일은 base: base.yaml 로 이걸 불러와 다른 값만 적는다.
 model: null                      # 모델별 파일이나 --set model=... 로 지정
 train_file: data/sft/train.jsonl
 eval_file: data/sft/eval.jsonl   # null 이면 train 에서 eval_size 개를 떼어낸다

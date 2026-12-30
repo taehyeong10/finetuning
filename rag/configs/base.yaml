@@ -1,9 +1,9 @@
-# 임베딩 공통 설정. 모델별 파일은 base: embedding_base.yaml 로 이걸 불러와 다른 값만 적는다.
+# 임베딩 공통 설정. 모델별 파일은 base: base.yaml 로 이걸 불러와 다른 값만 적는다.
 model: null
-train_file: data/embedding/train.jsonl
-eval_file: data/embedding/eval.jsonl   # null 이면 train 에서 질의 eval_size 개를 떼어낸다
+train_file: data/rag/train.jsonl
+eval_file: data/rag/eval.jsonl   # null 이면 train 에서 질의 eval_size 개를 떼어낸다
 eval_size: 500
-output_dir: outputs/embedding
+output_dir: outputs/rag
 
 pooling: mean           # cls | last | mean. 모델 카드에 적힌 방식을 써야 한다
 query_prefix: ""

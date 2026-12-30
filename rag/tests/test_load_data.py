@@ -1,6 +1,6 @@
 import random
 
-from ft import load_data
+from .. import load_data
 
 
 def test_split_chunks_keeps_all_text_and_positions():
@@ -23,11 +23,8 @@ def fake_klue(*args, **kw):
     ]
 
 
-def test_impossible_questions_never_use_the_decoy_answer(monkeypatch):
+def test_impossible_questions_are_not_used_as_positives(monkeypatch):
     monkeypatch.setattr(load_data, "load_dataset", fake_klue)
-    rows = load_data.klue_sft("train", 10, random.Random(0), no_answer_ratio=0.5)
-    answers = {r["messages"][1]["content"].split("질문: ")[1]: r["messages"][2]["content"] for r in rows}
-    assert answers == {"언제 열었나?": "1999년", "대구 지점장은?": load_data.NO_ANSWER}
-    [emb] = load_data.klue_embedding("train", 10, random.Random(0))
-    assert "1999년" in emb["positive"] and emb["negatives"]
-    assert not any("1999년" in n for n in emb["negatives"])
+    [row] = load_data.klue_embedding("train", 10, random.Random(0))
+    assert "1999년" in row["positive"] and row["negatives"]
+    assert not any("1999년" in n for n in row["negatives"])

@@ -1,6 +1,6 @@
 """GGUF 모델들의 크기·VRAM·속도·perplexity·실제 답변을 비교해 마크다운 보고서로 남긴다.
 
-    python -m ft.compare_gguf --llama-cpp ../llama.cpp --data data/sft/eval.jsonl \
+    python -m sft.compare_gguf --llama-cpp ../llama.cpp --data data/sft/eval.jsonl \
         --models outputs/gguf/base-Q4_K_M.gguf outputs/gguf/tuned-F16.gguf outputs/gguf/tuned-Q4_K_M.gguf
 
 GPU 에 다 안 올라가는 모델은 llama.cpp 가 알아서 일부 레이어를 CPU 에 둔다. (그만큼 느려진다)
@@ -15,8 +15,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from ft.common import read_jsonl
-from ft.quantize_gguf import find_binary
+from .common import read_jsonl
+from .quantize_gguf import find_binary
 
 
 def vram_used_mb():

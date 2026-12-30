@@ -1,4 +1,4 @@
 # 기본 추천. 8비트까지 16GB 에 들어가는 크기라 양자화 비교에 유리하다
-base: sft_base.yaml
+base: base.yaml
 model: google/gemma-4-12B-it
 output_dir: outputs/sft-gemma4-12b

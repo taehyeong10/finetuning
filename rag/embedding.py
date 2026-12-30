@@ -2,7 +2,7 @@
 import torch
 import torch.nn.functional as F
 
-from ft.common import DEVICE, autocast
+from .common import DEVICE, autocast
 
 
 def pool(hidden, mask, how):

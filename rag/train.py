@@ -1,6 +1,6 @@
 """RAG 검색용 임베딩 파인튜닝 (InfoNCE + in-batch/hard negative). 순수 PyTorch 학습 루프.
 
-    python -m ft.train_embedding --config configs/embedding_qwen3_0.6b.yaml
+    python -m rag.train --config rag/configs/qwen3_0.6b.yaml
 """
 import random
 import time
@@ -8,20 +8,20 @@ import time
 import torch
 from torch.utils.data import DataLoader
 
-from ft.common import (
+from .common import (
     add_lora, build_optimizer, enable_gradient_checkpointing, load_config, load_model,
-    load_tokenizer, read_jsonl, save, seed_everything, split_train_eval, vram_peak_gb,
+    load_tokenizer, read_jsonl, save, seed_everything, vram_peak_gb,
 )
-from ft.embedding import cached_step, retrieval_metrics, show
+from .embedding import cached_step, retrieval_metrics, show
 
 
 def split_by_query(rows, cfg):
     """같은 질의가 train 과 eval 양쪽에 들어가지 않게 질의 단위로 나눈다."""
     if cfg["eval_file"]:
         return rows, read_jsonl(cfg["eval_file"])
-    keys = [{"query": q} for q in dict.fromkeys(r["query"] for r in rows)]
-    _, held = split_train_eval(keys, None, cfg["eval_size"], cfg["seed"])
-    held = {k["query"] for k in held}
+    queries = list(dict.fromkeys(r["query"] for r in rows))
+    random.Random(cfg["seed"]).shuffle(queries)
+    held = set(queries[: min(cfg["eval_size"], max(1, len(queries) // 10))])
     return [r for r in rows if r["query"] not in held], [r for r in rows if r["query"] in held]
 
 
@@ -44,10 +44,10 @@ def main():
 
     lora = cfg["lora"]
     # 전체 학습은 가중치를 float32 로 두고 autocast 로 계산해야 작은 lr 업데이트가 사라지지 않는다.
-    model = load_model(cfg["model"], "encoder", four_bit=cfg["load_in_4bit"],
+    model = load_model(cfg["model"], four_bit=cfg["load_in_4bit"],
                        dtype=torch.bfloat16 if lora else torch.float32)
     if lora:
-        model = add_lora(model, lora, "encoder")
+        model = add_lora(model, lora)
     elif cfg["load_in_4bit"]:
         raise ValueError("load_in_4bit 은 lora 설정과 함께 써야 합니다.")
     if cfg["gradient_checkpointing"]:

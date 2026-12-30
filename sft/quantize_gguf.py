@@ -1,6 +1,6 @@
 """HF 모델(로컬 폴더 또는 허브 이름)을 GGUF F16 으로 바꾸고 여러 비트로 양자화한다.
 
-    python -m ft.quantize_gguf --model outputs/sft-gemma4-12b/merged --out outputs/gguf --name tuned \
+    python -m sft.quantize_gguf --model outputs/sft-gemma4-12b/merged --out outputs/gguf --name tuned \
         --llama-cpp ../llama.cpp --types Q8_0 Q4_K_M Q3_K_M
 """
 import argparse

@@ -1,4 +1,4 @@
-"""두 학습 스크립트가 함께 쓰는 설정·모델 로딩·스케줄러 유틸."""
+"""설정·데이터·모델 로딩·스케줄러 유틸."""
 import argparse
 import json
 import math
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 import yaml
-from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from transformers import AutoModel, AutoTokenizer, BitsAndBytesConfig
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -61,16 +61,6 @@ def write_jsonl(path, rows):
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def split_train_eval(rows, eval_file, eval_size, seed):
-    """eval_file 이 있으면 그걸 쓰고, 없으면 train 에서 떼어낸다."""
-    if eval_file:
-        return rows, read_jsonl(eval_file)
-    rows = rows[:]
-    random.Random(seed).shuffle(rows)
-    n = min(eval_size, max(1, len(rows) // 10))
-    return rows[n:], rows[:n]
-
-
 def autocast():
     return torch.autocast(DEVICE, dtype=torch.bfloat16)
 
@@ -83,8 +73,8 @@ def load_tokenizer(path):
     return tok
 
 
-def load_model(path, kind, four_bit=False, dtype=torch.bfloat16):
-    """kind: 'causal' | 'encoder'. path 가 LoRA 어댑터 폴더면 베이스에 얹어서 돌려준다."""
+def load_model(path, four_bit=False, dtype=torch.bfloat16):
+    """path 가 LoRA 어댑터 폴더면 베이스에 얹어서 돌려준다."""
     adapter = Path(path) / "adapter_config.json"
     base = json.loads(adapter.read_text())["base_model_name_or_path"] if adapter.exists() else path
     kwargs = {"dtype": dtype}
@@ -96,8 +86,7 @@ def load_model(path, kind, four_bit=False, dtype=torch.bfloat16):
             bnb_4bit_compute_dtype=torch.bfloat16,
         )
         kwargs["device_map"] = {"": DEVICE}
-    cls = AutoModelForCausalLM if kind == "causal" else AutoModel
-    model = cls.from_pretrained(base, **kwargs)
+    model = AutoModel.from_pretrained(base, **kwargs)
     if not four_bit:
         model.to(DEVICE)
     if adapter.exists():
@@ -107,7 +96,7 @@ def load_model(path, kind, four_bit=False, dtype=torch.bfloat16):
     return model
 
 
-def add_lora(model, lora, kind):
+def add_lora(model, lora):
     from peft import LoraConfig, get_peft_model
 
     # peft 의 prepare_model_for_kbit_training 은 양자화되지 않은 임베딩까지 float32 로
@@ -120,7 +109,7 @@ def add_lora(model, lora, kind):
             lora_alpha=lora["alpha"],
             lora_dropout=lora["dropout"],
             target_modules=lora["target_modules"],
-            task_type="CAUSAL_LM" if kind == "causal" else "FEATURE_EXTRACTION",
+            task_type="FEATURE_EXTRACTION",
         ),
     )
     for p in model.parameters():
